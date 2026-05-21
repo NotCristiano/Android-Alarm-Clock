@@ -27,21 +27,22 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.launch
 import pt.uevora.alarm.ui.theme.AlarmTheme
 
 class MainActivity : ComponentActivity() {
@@ -59,9 +60,11 @@ class MainActivity : ComponentActivity() {
 @SuppressLint("ConfigurationScreenWidthHeight")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AlarmMainScreen(modifier: Modifier = Modifier) {
+fun AlarmMainScreen(modifier: Modifier = Modifier, viewModel: AlarmViewModel = viewModel()) {
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
+
+    val alarmList by viewModel.alarms.collectAsState()
 
     var showAddAlarmSheet by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -87,11 +90,12 @@ fun AlarmMainScreen(modifier: Modifier = Modifier) {
                 .padding(16.dp)
                 .verticalScroll(scrollState)
         ) {
-            AlarmCard(time = "12:00")
-            AlarmCard(time = "12:00")
-            AlarmCard(time = "12:00")
-            AlarmCard(time = "12:00")
-            AlarmCard(time = "12:00")
+            alarmList.forEach { alarm ->
+                AlarmCard(
+                    alarm = alarm, onCheckedChange = { isChecked ->
+                        viewModel.toggleAlarm(alarm, isChecked)
+                    })
+            }
 
         }
     }
@@ -102,27 +106,33 @@ fun AlarmMainScreen(modifier: Modifier = Modifier) {
             sheetState = sheetState,
             dragHandle = null
         ) {
-            AddAlarmScreen(
-                onNavigateBack = {
-                    scope.launch { sheetState.hide() }.invokeOnCompletion {
-                        if (!sheetState.isVisible) {
-                            showAddAlarmSheet = false
-                        }
-                    }
+            AddAlarmScreen(onNavigateBack = {
+                scope.launch {
+                    sheetState.hide()
+                    showAddAlarmSheet = false
                 }
-            )
+            }, onConfirm = { hour, minute ->
+                viewModel.addAlarm(hour, minute)
+                scope.launch {
+                    sheetState.hide()
+                    showAddAlarmSheet = false
+                }
+            })
         }
     }
 }
 
+@SuppressLint("DefaultLocale")
 @Composable
-fun AlarmCard(time: String) {
-    var isChecked by remember { mutableStateOf(true) }
+fun AlarmCard(alarm: AlarmEntity, onCheckedChange: (Boolean) -> Unit) {
+
+    val formatedTime = String.format("%02d:%02d", alarm.hour, alarm.minute)
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(8.dp)
-            .alpha(if (isChecked) 1f else 0.5f)
+            .alpha(if (alarm.isEnabled) 1f else 0.5f)
     ) {
         Row(
             modifier = Modifier
@@ -131,13 +141,14 @@ fun AlarmCard(time: String) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = time,
+                text = formatedTime,
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.weight(1f)
             )
 
             Switch(
-                checked = isChecked, onCheckedChange = { isChecked = it })
+                checked = alarm.isEnabled, onCheckedChange = onCheckedChange
+            )
         }
     }
 }
@@ -145,10 +156,11 @@ fun AlarmCard(time: String) {
 @Composable
 fun AlarmAppNavigation() {
     val navController = rememberNavController()
+    val alarmViewModel: AlarmViewModel = viewModel()
 
     NavHost(navController = navController, startDestination = "main_screen") {
         composable("main_screen") {
-            AlarmMainScreen()
+            AlarmMainScreen(viewModel = alarmViewModel)
         }
     }
 }
