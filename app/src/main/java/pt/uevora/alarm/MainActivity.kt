@@ -1,6 +1,7 @@
 package pt.uevora.alarm
 
 import android.annotation.SuppressLint
+import android.icu.util.Calendar
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -142,30 +143,74 @@ fun AlarmMainContent(
 @SuppressLint("DefaultLocale")
 @Composable
 fun AlarmCard(alarm: AlarmEntity, onCheckedChange: (Boolean) -> Unit) {
-
     val formatedTime = String.format("%02d:%02d", alarm.hour, alarm.minute)
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
             .alpha(if (alarm.isEnabled) 1f else 0.5f)
     ) {
         Row(
             modifier = Modifier
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = formatedTime,
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.weight(1f)
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                if (alarm.label.isNotBlank()) {
+                    Text(
+                        text = alarm.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+                Text(
+                    text = formatedTime,
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                Text(
+                    text = parseDaysOfWeek(alarm),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
 
             Switch(
-                checked = alarm.isEnabled, onCheckedChange = onCheckedChange
+                checked = alarm.isEnabled,
+                onCheckedChange = onCheckedChange
             )
+        }
+    }
+}
+
+fun parseDaysOfWeek(alarm: AlarmEntity): String {
+    if (alarm.daysOfWeek.isEmpty()) {
+        val currentTime = Calendar.getInstance()
+        val currentHour = currentTime.get(Calendar.HOUR_OF_DAY)
+        val currentMinute = currentTime.get(Calendar.MINUTE)
+
+        val isPast = when {
+            alarm.hour < currentHour -> true
+            alarm.hour == currentHour -> alarm.minute <= currentMinute
+            else -> false
+        }
+        return if (isPast) "Tomorrow" else "Today"
+    }
+
+    val days = alarm.daysOfWeek.split(" ")
+        .filter { it.isNotEmpty() }
+        .mapNotNull { it.toIntOrNull() }
+        .sorted()
+
+    return when {
+        days.isEmpty() -> ""
+        days.size == 7 -> "Daily"
+        days == listOf(1, 2, 3, 4, 5) -> "Weekdays"
+        days == listOf(6, 7) -> "Weekends"
+        else -> {
+            val dayNames = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+            days.joinToString(", ") { dayNames.getOrElse(it - 1) { "?" } }
         }
     }
 }
