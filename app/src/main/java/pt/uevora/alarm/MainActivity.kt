@@ -61,10 +61,27 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlarmMainScreen(modifier: Modifier = Modifier, viewModel: AlarmViewModel = viewModel()) {
+    val alarmList by viewModel.alarms.collectAsState()
+
+    AlarmMainContent(
+        alarmList = alarmList,
+        onToggleAlarm = { alarm, isEnabled -> viewModel.toggleAlarm(alarm, isEnabled) },
+        onAddAlarm = { hour, minute -> viewModel.addAlarm(hour, minute) },
+        modifier = modifier
+    )
+}
+
+@SuppressLint("ConfigurationScreenWidthHeight")
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AlarmMainContent(
+    alarmList: List<AlarmEntity>,
+    onToggleAlarm: (AlarmEntity, Boolean) -> Unit,
+    onAddAlarm: (Int, Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
-
-    val alarmList by viewModel.alarms.collectAsState()
 
     var showAddAlarmSheet by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -93,7 +110,7 @@ fun AlarmMainScreen(modifier: Modifier = Modifier, viewModel: AlarmViewModel = v
             alarmList.forEach { alarm ->
                 AlarmCard(
                     alarm = alarm, onCheckedChange = { isChecked ->
-                        viewModel.toggleAlarm(alarm, isChecked)
+                        onToggleAlarm(alarm, isChecked)
                     })
             }
 
@@ -112,7 +129,7 @@ fun AlarmMainScreen(modifier: Modifier = Modifier, viewModel: AlarmViewModel = v
                     showAddAlarmSheet = false
                 }
             }, onConfirm = { hour, minute ->
-                viewModel.addAlarm(hour, minute)
+                onAddAlarm(hour, minute)
                 scope.launch {
                     sheetState.hide()
                     showAddAlarmSheet = false
@@ -169,7 +186,14 @@ fun AlarmAppNavigation() {
 @Composable
 fun MainScreenPreview() {
     AlarmTheme {
-        AlarmMainScreen()
+        AlarmMainContent(
+            alarmList = listOf(
+                AlarmEntity(id = 1, hour = 8, minute = 0, isEnabled = true),
+                AlarmEntity(id = 2, hour = 9, minute = 30, isEnabled = false)
+            ),
+            onToggleAlarm = { _, _ -> },
+            onAddAlarm = { _, _ -> }
+        )
     }
 }
 
