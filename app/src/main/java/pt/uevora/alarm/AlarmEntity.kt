@@ -13,8 +13,10 @@ data class AlarmEntity(
     val hasMath: Boolean = false,
     val levelMath: Int = 0,
     val vibrateLevel: Int = 65,
+    val soundLevel: Int = 65,
     val canSnooze: Boolean = true,
     val timeSnooze: Int = 10,
     val checkAwake: Boolean = false,
-    val daysOfWeek: String = ""
+    val daysOfWeek: String = "",
+    val ringtoneUri: String = ""
 )

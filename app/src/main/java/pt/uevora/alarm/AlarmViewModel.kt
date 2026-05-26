@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlin.math.min
 
 class AlarmViewModel(application: Application) : AndroidViewModel(application) {
     private val alarmDao = AlarmDatabase.getDatabase(application).alarmDao()
@@ -27,6 +26,12 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleAlarm(alarm: AlarmEntity, isEnabled: Boolean) {
         viewModelScope.launch {
             alarmDao.updateAlarm(alarm.copy(isEnabled = isEnabled))
+        }
+    }
+
+    fun updateAlarm(alarm: AlarmEntity) {
+        viewModelScope.launch {
+            alarmDao.updateAlarm(alarm)
         }
     }
 }

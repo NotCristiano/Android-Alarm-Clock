@@ -45,16 +45,6 @@ fun AddAlarmScreen(onNavigateBack: () -> Unit, onConfirm: (Int, Int) -> Unit) {
             Text(text = "Create an alarm", style = MaterialTheme.typography.titleLarge)
         }
 
-        /*Spacer(modifier = Modifier.height(24.dp))
-
-        TextField(
-            state = rememberTextFieldState(initialText = ""),
-            lineLimits = TextFieldLineLimits.SingleLine,
-            placeholder = { Text("Wake Up") },
-            label = { Text("Alarm Name") },
-            modifier = Modifier.fillMaxWidth()
-        )*/
-
         Spacer(modifier = Modifier.height(24.dp))
 
         TimePicker(
@@ -83,10 +73,6 @@ fun AddAlarmScreen(onNavigateBack: () -> Unit, onConfirm: (Int, Int) -> Unit) {
         Spacer(modifier = Modifier.height(24.dp))
     }
 }
-
-// TODO:
-//  Generics: Alarm Label, Time Select, Days of Week, Math? If yes How Hard, Vibrate?, Snooze?, Snooze Duration, Check if Awake
-//  Media: Tone (Spotify), Volume, Gradually Increase Volume
 
 @Preview(showBackground = true)
 @Composable

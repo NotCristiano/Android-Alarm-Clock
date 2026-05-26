@@ -61,24 +61,11 @@ class MainActivity : ComponentActivity() {
 @SuppressLint("ConfigurationScreenWidthHeight")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AlarmMainScreen(modifier: Modifier = Modifier, viewModel: AlarmViewModel = viewModel()) {
-    val alarmList by viewModel.alarms.collectAsState()
-
-    AlarmMainContent(
-        alarmList = alarmList,
-        onToggleAlarm = { alarm, isEnabled -> viewModel.toggleAlarm(alarm, isEnabled) },
-        onAddAlarm = { hour, minute -> viewModel.addAlarm(hour, minute) },
-        modifier = modifier
-    )
-}
-
-@SuppressLint("ConfigurationScreenWidthHeight")
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 fun AlarmMainContent(
     alarmList: List<AlarmEntity>,
     onToggleAlarm: (AlarmEntity, Boolean) -> Unit,
     onAddAlarm: (Int, Int) -> Unit,
+    onAlarmClick: (AlarmEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -110,9 +97,12 @@ fun AlarmMainContent(
         ) {
             alarmList.forEach { alarm ->
                 AlarmCard(
-                    alarm = alarm, onCheckedChange = { isChecked ->
+                    alarm = alarm,
+                    onCheckedChange = { isChecked ->
                         onToggleAlarm(alarm, isChecked)
-                    })
+                    },
+                    onClick = { onAlarmClick(alarm) }
+                )
             }
 
         }
@@ -142,10 +132,11 @@ fun AlarmMainContent(
 
 @SuppressLint("DefaultLocale")
 @Composable
-fun AlarmCard(alarm: AlarmEntity, onCheckedChange: (Boolean) -> Unit) {
+fun AlarmCard(alarm: AlarmEntity, onCheckedChange: (Boolean) -> Unit, onClick: () -> Unit) {
     val formatedTime = String.format("%02d:%02d", alarm.hour, alarm.minute)
 
     Card(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
@@ -219,10 +210,32 @@ fun parseDaysOfWeek(alarm: AlarmEntity): String {
 fun AlarmAppNavigation() {
     val navController = rememberNavController()
     val alarmViewModel: AlarmViewModel = viewModel()
+    val alarmList by alarmViewModel.alarms.collectAsState()
 
     NavHost(navController = navController, startDestination = "main_screen") {
         composable("main_screen") {
-            AlarmMainScreen(viewModel = alarmViewModel)
+            AlarmMainContent(
+                alarmList = alarmList,
+                onToggleAlarm = { alarm, isEnabled -> alarmViewModel.toggleAlarm(alarm, isEnabled) },
+                onAddAlarm = { hour, minute -> alarmViewModel.addAlarm(hour, minute) },
+                onAlarmClick = { alarm ->
+                    navController.navigate("config_screen/${alarm.id}")
+                }
+            )
+        }
+        composable("config_screen/{alarmId}") { backStackEntry ->
+            val alarmId = backStackEntry.arguments?.getString("alarmId")?.toIntOrNull()
+            val alarm = alarmList.find { it.id == alarmId }
+            if (alarm != null) {
+                ConfigAlarmScreen(
+                    alarm = alarm,
+                    onNavigateBack = { navController.popBackStack() },
+                    onConfirm = { updatedAlarm ->
+                        alarmViewModel.updateAlarm(updatedAlarm)
+                        navController.popBackStack()
+                    }
+                )
+            }
         }
     }
 }
@@ -237,7 +250,8 @@ fun MainScreenPreview() {
                 AlarmEntity(id = 2, hour = 9, minute = 30, isEnabled = false)
             ),
             onToggleAlarm = { _, _ -> },
-            onAddAlarm = { _, _ -> }
+            onAddAlarm = { _, _ -> },
+            onAlarmClick = {}
         )
     }
 }
