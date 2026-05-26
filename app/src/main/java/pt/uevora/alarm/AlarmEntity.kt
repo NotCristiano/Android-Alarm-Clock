@@ -3,6 +3,7 @@ package pt.uevora.alarm
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+// nem todos os campos estão a ser usados, fica para o futuro
 @Entity(tableName = "alarms")
 data class AlarmEntity(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
