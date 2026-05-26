@@ -4,23 +4,32 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimeInput
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,7 +45,11 @@ import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ConfigAlarmScreen(alarm: AlarmEntity) {
+fun ConfigAlarmScreen(
+    alarm: AlarmEntity,
+    onNavigateBack: () -> Unit,
+    onConfirm: (AlarmEntity) -> Unit
+) {
     // What to have:
     // Top part the clock that can be clickable and changeable
     // General Area:
@@ -49,25 +62,25 @@ fun ConfigAlarmScreen(alarm: AlarmEntity) {
     // Media sound
 
     val timePickerState = rememberTimePickerState(
-        initialHour = alarm.hour,
-        initialMinute = alarm.minute,
-        is24Hour = true
+        initialHour = alarm.hour, initialMinute = alarm.minute, is24Hour = true
     )
 
     val days = listOf("M", "T", "W", "T", "F", "S", "S")
 
     var selectedDays by remember {
-        mutableStateOf(
-            alarm.daysOfWeek.split(" ")
-                .filter { it.isNotBlank() }
-                .mapNotNull { it.toIntOrNull() }
-                .toSet()
-        )
+        mutableStateOf(alarm.daysOfWeek.split(" ").filter { it.isNotBlank() }
+            .mapNotNull { it.toIntOrNull() }.toSet())
     }
+
+    var soundLevel by remember { mutableFloatStateOf(alarm.soundLevel.toFloat()) }
+    var vibrationLevel by remember { mutableFloatStateOf(alarm.vibrateLevel.toFloat()) }
+
+    val labelState = rememberTextFieldState(initialText = alarm.label)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .safeDrawingPadding()
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -75,7 +88,7 @@ fun ConfigAlarmScreen(alarm: AlarmEntity) {
 
         // Label
         OutlinedTextField(
-            state = rememberTextFieldState(initialText = alarm.label),
+            state = labelState,
             label = { Text("Alarm Name") },
             modifier = Modifier.fillMaxWidth(),
             lineLimits = TextFieldLineLimits.SingleLine,
@@ -85,13 +98,11 @@ fun ConfigAlarmScreen(alarm: AlarmEntity) {
 
         // Clock and DaysofWeek
         TimeInput(
-            state = timePickerState,
-            modifier = Modifier.scale(0.8f)
+            state = timePickerState, modifier = Modifier.scale(0.8f)
         )
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
+            modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             days.forEachIndexed { index, day ->
                 val dayNumber = index + 1
@@ -118,12 +129,79 @@ fun ConfigAlarmScreen(alarm: AlarmEntity) {
         }
 
         // math, yes or no, if yes difficulty
-        Row {
-        }
+        Row {}
 
         // Feedback area, sound, vibrat, media sound
-        Row {
+        Column(
+            modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = "Sound Level: ${soundLevel.toInt()}%",
+                style = MaterialTheme.typography.labelLarge
+            )
+            Slider(
+                value = soundLevel,
+                onValueChange = { soundLevel = it },
+                valueRange = 0f..100f,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Text(
+                text = "Vibration Level: ${vibrationLevel.toInt()}%",
+                style = MaterialTheme.typography.labelLarge
+            )
+            Slider(
+                value = vibrationLevel,
+                onValueChange = { vibrationLevel = it },
+                valueRange = 0f..100f,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            OutlinedButton(
+                modifier = Modifier.weight(1f),
+                onClick = onNavigateBack
+            ) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.IconSize)
+                )
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                Text("Cancel")
+            }
+
+            Button(
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    onConfirm(
+                        alarm.copy(
+                            label = labelState.text.toString(),
+                            hour = timePickerState.hour,
+                            minute = timePickerState.minute,
+                            daysOfWeek = selectedDays.sorted().joinToString(" "),
+                            soundLevel = soundLevel.toInt(),
+                            vibrateLevel = vibrationLevel.toInt()
+                        )
+                    )
+                },
+            ) {
+                Icon(
+                    Icons.Default.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.IconSize)
+                )
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                Text("Confirm")
+            }
+        }
+
 
     }
 }
@@ -137,7 +215,11 @@ fun ConfigAlarmScreenPreview() {
             label = "Wake Up",
             hour = 8,
             minute = 30,
-            daysOfWeek = "1 2 3 4 5"
-        )
+            daysOfWeek = "1 2 3 4 5",
+            soundLevel = 40,
+            vibrateLevel = 65
+        ),
+        onNavigateBack = {},
+        onConfirm = {}
     )
 }
