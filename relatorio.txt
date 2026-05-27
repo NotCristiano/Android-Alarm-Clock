@@ -1,0 +1,27 @@
+Cristiano Cascarrinho l58191
+
+Descrição da aplicação:
+Uma aplicação de alarmes, onde podemos criar, configurar e gerir alarmes de forma personalizada.
+
+### Mapping dos conceitos lecionados ###
+
+Unit 1: Introdução ao Android Studio/Basic Layouts
+    Foram utilizadas estruturas simples como Column, Row, Scaffold, tais podem ser encontradas na `MainActivity.kt`.
+
+Unit 2: State e Composables
+    Composables (@Composable) foi usado para organizar as funções que criam a interface, tais podem ser encontradas na `MainActivity.kt` (AlarmMainContent, AlarmCard, etc).
+    O uso de remember para reter estados alterados ainda não submetidos.
+    Captura de inputs do utilizador como no uso de switches para ativar ou desativar os alarmes.
+
+Unit 3: Listas, Material Design e Previews
+    Foram usadas listas nos alarmes junto do uso de vertical scroll para todos os alarmes poderem ser demonstrados na página inicial.
+    Previews de todas as partes visíveis foram criados com exemplos para obtermos uma visualização rápida.
+    Foram usados temas (AlarmTheme) e typography para o tamanho de elementos.
+
+Unit 4: Lifecycles, ViewModels e App Navigation
+    Lifecycles foram usados e separados em ViewModels para gerir o estado da UI de forma independente do ciclo de vida das Activities. MainActivity lida com o pedido de permissão, AlarmTriggerActivity gere a exibição do alarme quando disparado.
+    A navegação entre os diferentes ecrãs (Home, Add, Config) foi implementada utilizando o NavHost e NavController.
+    AlarmViewModel utiliza StateFlow para expor o estado da lista de alarmes e métodos, garantindo que os dados sobrevivem a mudanças de configuração.
+    Usamos viewModelScope.launch na ViewModel e lifecycleScope.launch na Activity para realizar operações assíncronas na base de dados.
+    Dois Unit Tests foram aplicados, um para validar se as propriedades são bem definidas e outro focado nos valores default.
+
